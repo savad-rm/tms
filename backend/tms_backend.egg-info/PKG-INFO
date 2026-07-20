@@ -1,0 +1,19 @@
+Metadata-Version: 2.4
+Name: tms-backend
+Version: 0.1.0
+Requires-Python: >=3.12
+Requires-Dist: Django<5.3,>=5.2
+Requires-Dist: djangorestframework<3.17,>=3.16
+Requires-Dist: drf-spectacular<0.29,>=0.28
+Requires-Dist: django-cors-headers<5,>=4.7
+Requires-Dist: django-filter<26,>=25.1
+Requires-Dist: dj-database-url<3,>=2.3
+Requires-Dist: psycopg[binary]<4,>=3.2
+Requires-Dist: celery[redis]<6,>=5.5
+Requires-Dist: uvicorn[standard]<1,>=0.34
+Requires-Dist: whitenoise<7,>=6.9
+Provides-Extra: dev
+Requires-Dist: pytest<9,>=8.3; extra == "dev"
+Requires-Dist: pytest-django<5,>=4.10; extra == "dev"
+Requires-Dist: pytest-cov<7,>=6; extra == "dev"
+Requires-Dist: ruff<1,>=0.11; extra == "dev"

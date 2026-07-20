@@ -1,0 +1,38 @@
+import { useState, type FormEvent } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { CalendarClock, FileInput, PackageSearch, Plus, Send, Users2 } from 'lucide-react'
+import { api, type Page, type Rfq, type Supplier, type Tender, type TenderDetail } from '../api'
+import { Modal } from '../components/Modal'
+
+function displayStatus(value: string) { return value.replaceAll('_', ' ').replace(/\b\w/g, (char) => char.toUpperCase()) }
+
+export function ProcurementPage() {
+  const queryClient = useQueryClient()
+  const [showCreate, setShowCreate] = useState(false)
+  const [tenderId, setTenderId] = useState('')
+  const [title, setTitle] = useState('')
+  const [deadline, setDeadline] = useState('')
+  const [selectedItems, setSelectedItems] = useState<string[]>([])
+  const [selectedSuppliers, setSelectedSuppliers] = useState<string[]>([])
+  const rfqs = useQuery({ queryKey: ['rfqs'], queryFn: () => api<Page<Rfq>>('/api/v1/rfqs/?ordering=response_deadline&pageSize=50') })
+  const tenders = useQuery({ queryKey: ['rfq-ready-tenders'], queryFn: () => api<Page<Tender>>('/api/v1/tenders/?status=rfq_preparation&pageSize=100') })
+  const suppliers = useQuery({ queryKey: ['active-suppliers'], queryFn: () => api<Page<Supplier>>('/api/v1/suppliers/?status=active&pageSize=100') })
+  const tender = useQuery({ queryKey: ['tender', tenderId], queryFn: () => api<TenderDetail>(`/api/v1/tenders/${tenderId}/`), enabled: Boolean(tenderId) })
+  const create = useMutation({
+    mutationFn: () => api<Rfq>('/api/v1/rfqs/', { method:'POST', body:JSON.stringify({ tender:tenderId, title, response_deadline:new Date(deadline).toISOString(), items:(tender.data?.items ?? []).filter((item) => selectedItems.includes(item.id)).map((item) => ({ tender_item:item.id, requested_quantity:item.quantity })), supplier_ids:selectedSuppliers }) }),
+    onSuccess: () => { queryClient.invalidateQueries({queryKey:['rfqs']}); setShowCreate(false); setTenderId(''); setTitle(''); setDeadline(''); setSelectedItems([]); setSelectedSuppliers([]) },
+  })
+  const issue = useMutation({
+    mutationFn: (id:string) => api<Rfq>(`/api/v1/rfqs/${id}/issue/`, {method:'POST'}),
+    onSuccess: () => queryClient.invalidateQueries({queryKey:['rfqs']}),
+  })
+  const toggle = (value:string, values:string[], setValues:(items:string[])=>void) => setValues(values.includes(value) ? values.filter((item)=>item!==value) : [...values,value])
+  const submit = (event:FormEvent) => { event.preventDefault(); create.mutate() }
+
+  return <>
+    <div className="page-heading"><div><p className="eyebrow">Sourcing</p><h1>Procurement workspace</h1><p>Issue RFQs, collect revisions, compare offers, and retain every decision.</p></div><button className="primary-button compact" onClick={()=>setShowCreate(true)}><Plus size={16}/> Create RFQ</button></div>
+    <section className="metrics sourcing-metrics"><article className="metric"><div className="metric-icon teal"><PackageSearch size={18}/></div><div><span>Total RFQs</span><strong>{rfqs.data?.count ?? '—'}</strong><small>All active sourcing</small></div></article><article className="metric"><div className="metric-icon amber"><CalendarClock size={18}/></div><div><span>Awaiting response</span><strong>{rfqs.data?.results.filter((item)=>['issued','response_collection'].includes(item.status)).length ?? '—'}</strong><small>Supplier follow-up</small></div></article><article className="metric"><div className="metric-icon violet"><FileInput size={18}/></div><div><span>Responses</span><strong>{rfqs.data?.results.reduce((sum,item)=>sum+item.response_count,0) ?? '—'}</strong><small>Current revisions</small></div></article></section>
+    <section className="panel data-panel"><div className="panel-header"><div><h2>Requests for quotation</h2><p>Controlled sourcing events linked to approved tender items</p></div></div><div className="data-table rfq-table"><div className="table-header"><span>RFQ</span><span>Tender</span><span>Deadline</span><span>Suppliers</span><span>Responses</span><span>Status</span><span></span></div>{rfqs.isLoading ? <div className="loading-list">Loading RFQs…</div> : rfqs.data?.results.length===0 ? <div className="empty-state"><PackageSearch size={28}/><strong>No RFQs created yet</strong><span>Move a tender to RFQ Preparation, approve its items, then create the sourcing event.</span></div> : rfqs.data?.results.map((rfq)=><div className="table-row" key={rfq.id}><div className="entity-cell"><span className="record-icon"><PackageSearch size={17}/></span><div><strong>{rfq.title}</strong><small>{rfq.number}</small></div></div><div className="stacked-cell"><span>{rfq.tender_number}</span><small>{rfq.tender_title}</small></div><span>{new Intl.DateTimeFormat(undefined,{day:'2-digit',month:'short',year:'numeric'}).format(new Date(rfq.response_deadline))}</span><span className="icon-text"><Users2 size={14}/>{rfq.supplier_count}</span><strong className="count-value">{rfq.response_count}</strong><span className={`status ${rfq.status}`}>{displayStatus(rfq.status)}</span>{rfq.status==='draft' ? <button className="table-action" disabled={issue.isPending} onClick={()=>issue.mutate(rfq.id)}><Send size={14}/> Issue</button> : <button className="row-action" aria-label={`Open ${rfq.number}`}>→</button>}</div>)}</div>{issue.error && <div className="inline-error">{issue.error.message}</div>}</section>
+    {showCreate && <Modal title="Create request for quotation" description="Only approved tender items and active suppliers are eligible." onClose={()=>setShowCreate(false)}><form className="modal-form" onSubmit={submit}><div className="form-grid"><label className="span-two">Tender<select value={tenderId} onChange={(event)=>{setTenderId(event.target.value);setSelectedItems([])}} required><option value="">Select a tender in RFQ Preparation</option>{tenders.data?.results.map((item)=><option key={item.id} value={item.id}>{item.number} · {item.title}</option>)}</select></label><label>RFQ title<input value={title} onChange={(event)=>setTitle(event.target.value)} required/></label><label>Response deadline<input type="datetime-local" value={deadline} onChange={(event)=>setDeadline(event.target.value)} required/></label></div><fieldset><legend>Approved tender items</legend>{!tenderId ? <p className="field-hint">Select a tender first.</p> : tender.isLoading ? <p className="field-hint">Loading items…</p> : tender.data?.items.filter((item)=>item.status==='approved').map((item)=><label className="check-row" key={item.id}><input type="checkbox" checked={selectedItems.includes(item.id)} onChange={()=>toggle(item.id,selectedItems,setSelectedItems)}/><span><strong>Line {item.line_number}: {item.description}</strong><small>{item.quantity} {item.unit_of_measure}</small></span></label>)}</fieldset><fieldset><legend>Invite active suppliers</legend>{suppliers.data?.results.length===0 ? <p className="field-hint">No active suppliers are available.</p> : suppliers.data?.results.map((supplier)=><label className="check-row" key={supplier.id}><input type="checkbox" checked={selectedSuppliers.includes(supplier.id)} onChange={()=>toggle(supplier.id,selectedSuppliers,setSelectedSuppliers)}/><span><strong>{supplier.legal_name}</strong><small>{supplier.code}</small></span></label>)}</fieldset>{create.error && <div className="form-error" role="alert">{create.error.message}</div>}<footer className="modal-actions"><button type="button" className="secondary-button" onClick={()=>setShowCreate(false)}>Cancel</button><button className="primary-button" disabled={create.isPending || selectedItems.length===0 || selectedSuppliers.length===0}>{create.isPending ? 'Creating…' : 'Create draft RFQ'}</button></footer></form></Modal>}
+  </>
+}
