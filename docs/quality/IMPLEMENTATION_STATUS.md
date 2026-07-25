@@ -5,9 +5,9 @@ This is evidence of delivered slices, not a replacement for the SRS or traceabil
 | Slice | Status | Implemented evidence | Remaining within area |
 |---|---|---|---|
 | Platform and delivery | Foundation complete | Django/DRF/ASGI, React/TypeScript, PostgreSQL configuration, Redis/Celery, Docker Compose, generated OpenAPI, health/readiness | Production environment provisioning and restore rehearsal |
-| Identity and access | Foundation complete | Custom email user, Django groups/permissions, session/CSRF authentication, login history, admin session model | Password reset UI, session inventory/revocation UI, detailed object scopes |
+| Identity and access | Administration slice complete | Custom email user, Django groups/permissions, session/CSRF authentication, login history, permission-gated staff/user and role APIs, staff creation/activation UI, role assignment, protected Django-admin access flag | Password reset/change UI, session inventory/revocation UI, detailed object scopes and visual permission matrix editor |
 | Audit | Foundation complete | Append-only audit entity and service events for delivered commands | Audit search/export UI and retention policy |
-| Customers/products | Initial master complete | Version-ready UUID records, status, search/filter APIs, tender linkage | Contacts/addresses/documents and controlled approval screens |
+| Customers/products | Initial master complete | Version-ready UUID records, status, search/filter APIs, tender linkage, searchable registers and creation UI | Contacts/addresses/documents and controlled approval screens |
 | Tenders | Submission slice complete | Atomic number, guarded lifecycle/history, controlled submission manifest pinned to locked commercial/technical versions and published customer documents, acknowledgement metadata, client evaluation, award/non-award outcomes and governed correction history | Full tender register/detail/edit UI and approved outcome-reopen policy |
 | Suppliers | Initial master complete | Qualification lifecycle, approval permission, contacts, product capabilities, certifications, search/register UI | Detailed qualification policy, performance scoring and document evidence |
 | RFQs and quotations | Sourcing slice complete | Approved-item/active-supplier guards, invitations, issue command, tender advancement, quotation revisions/lines, supersession, comparison API, selection rationale/history, RFQ UI | Quotation capture/comparison/selection screens and negotiation events |
@@ -26,5 +26,5 @@ This is evidence of delivered slices, not a replacement for the SRS or traceabil
 
 - Django system checks and migration consistency pass.
 - OpenAPI validation completes without warnings.
-- Backend lint and 20 automated tests pass.
+- Backend lint and 22 automated tests pass.
 - Frontend lint and production TypeScript/Vite build pass.

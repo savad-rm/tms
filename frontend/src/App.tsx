@@ -15,6 +15,10 @@ import { SamplesPage } from './views/SamplesPage'
 import { LabelsPage } from './views/LabelsPage'
 import { SubmissionPage } from './views/SubmissionPage'
 import { FulfillmentPage } from './views/FulfillmentPage'
+import { AdministrationPage } from './views/AdministrationPage'
+import { CustomersPage } from './views/CustomersPage'
+import { ProductsPage } from './views/ProductsPage'
+import { TendersPage } from './views/TendersPage'
 
 const nav = [
   { label: 'Overview', icon: LayoutDashboard },
@@ -85,6 +89,7 @@ function Dashboard({ user }: { user: User }) {
   const queryClient = useQueryClient()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [section, setSection] = useState('Overview')
+  const [tenderCreateRequested, setTenderCreateRequested] = useState(false)
   const tenders = useQuery({ queryKey: ['tenders'], queryFn: () => api<Page<Tender>>('/api/v1/tenders/?ordering=submission_deadline&pageSize=6') })
   const logout = useMutation({
     mutationFn: () => api<void>('/api/v1/auth/logout/', { method: 'POST' }),
@@ -98,7 +103,7 @@ function Dashboard({ user }: { user: User }) {
       <aside className={sidebarOpen ? 'sidebar open' : 'sidebar'}>
         <div className="brand"><div className="brand-mark"><FileCheck2 size={21} /></div><div><strong>TMS</strong><span>Tender workspace</span></div></div>
         <nav aria-label="Primary navigation">{nav.map(({ label, icon: Icon }) => <button key={label} onClick={() => { setSection(label); setSidebarOpen(false) }} className={section === label ? 'nav-item active' : 'nav-item'}><Icon size={19}/><span>{label}</span>{label === 'Tenders' && <b>{tenders.data?.count ?? 0}</b>}</button>)}</nav>
-        <div className="sidebar-bottom"><button className="nav-item"><Settings size={19}/><span>Administration</span></button><div className="environment"><ShieldCheck size={16}/><span>Secure workspace</span></div></div>
+        <div className="sidebar-bottom"><button onClick={() => { setSection('Administration'); setSidebarOpen(false) }} className={section === 'Administration' ? 'nav-item active' : 'nav-item'}><Settings size={19}/><span>Administration</span></button><div className="environment"><ShieldCheck size={16}/><span>Secure workspace</span></div></div>
       </aside>
       <div className="workspace">
         <header className="topbar">
@@ -107,8 +112,8 @@ function Dashboard({ user }: { user: User }) {
           <div className="top-actions"><button className="icon-button" aria-label="Notifications"><Bell size={19}/><i /></button><button className="profile-button"><span>{initials(user.display_name)}</span><div><strong>{user.display_name}</strong><small>{user.job_title || user.department || 'Team member'}</small></div><ChevronDown size={16}/></button><button className="icon-button" onClick={() => logout.mutate()} aria-label="Sign out"><LogOut size={18}/></button></div>
         </header>
         <main className="content">
-          {section === 'Suppliers' ? <SuppliersPage /> : section === 'Procurement' ? <ProcurementPage /> : section === 'Proposals' ? <ProposalsPage /> : section === 'Documents' ? <DocumentsPage /> : section === 'Approvals' ? <ApprovalsPage /> : section === 'Samples' ? <SamplesPage /> : section === 'Labels' ? <LabelsPage /> : section === 'Submission' ? <SubmissionPage /> : section === 'Fulfillment' ? <FulfillmentPage /> : <>
-          <div className="page-heading"><div><p className="eyebrow">Operations overview</p><h1>Good morning, {user.display_name.split(' ')[0]}</h1><p>Here’s what needs your team’s attention today.</p></div><button className="primary-button compact">+ Register tender</button></div>
+          {section === 'Tenders' ? <TendersPage user={user} createRequested={tenderCreateRequested} onCreateOpened={() => setTenderCreateRequested(false)} /> : section === 'Customers' ? <CustomersPage /> : section === 'Products' ? <ProductsPage /> : section === 'Suppliers' ? <SuppliersPage /> : section === 'Procurement' ? <ProcurementPage /> : section === 'Proposals' ? <ProposalsPage /> : section === 'Documents' ? <DocumentsPage /> : section === 'Approvals' ? <ApprovalsPage /> : section === 'Samples' ? <SamplesPage /> : section === 'Labels' ? <LabelsPage /> : section === 'Submission' ? <SubmissionPage /> : section === 'Fulfillment' ? <FulfillmentPage /> : section === 'Administration' ? <AdministrationPage currentUser={user} /> : <>
+          <div className="page-heading"><div><p className="eyebrow">Operations overview</p><h1>Good morning, {user.display_name.split(' ')[0]}</h1><p>Here’s what needs your team’s attention today.</p></div><button className="primary-button compact" onClick={() => { setSection('Tenders'); setTenderCreateRequested(true) }}>+ Register tender</button></div>
           <section className="metrics" aria-label="Key metrics">
             <Metric label="Active tenders" value={String(tenders.data?.count ?? '—')} detail="Across all stages" tone="teal"/>
             <Metric label="Due this week" value={String(dueSoon)} detail="Submission deadlines" tone="amber"/>
@@ -117,8 +122,8 @@ function Dashboard({ user }: { user: User }) {
           </section>
           <section className="dashboard-grid">
             <article className="panel tender-panel">
-              <div className="panel-header"><div><h2>Priority tenders</h2><p>Nearest deadlines across active work</p></div><button className="text-button">View all →</button></div>
-              {tenders.isLoading ? <div className="loading-list">Loading current work…</div> : tenders.error ? <div className="empty-state">We couldn’t load tenders. Try again shortly.</div> : records.length === 0 ? <div className="empty-state"><FileCheck2 size={28}/><strong>No tenders registered yet</strong><span>Create the first tender to begin the controlled workflow.</span></div> : <div className="tender-list">{records.map((tender) => <div className="tender-row" key={tender.id}><div className="tender-main"><span className="record-icon"><FileCheck2 size={17}/></span><div><strong>{tender.title}</strong><small>{tender.number} · {tender.customer_name}</small></div></div><span className={`status ${tender.status}`}>{statusLabel(tender.status)}</span><div className="deadline"><small>Deadline</small><strong>{new Intl.DateTimeFormat(undefined, { day: '2-digit', month: 'short' }).format(new Date(tender.submission_deadline))}</strong></div><button className="row-action" aria-label={`Open ${tender.number}`}>→</button></div>)}</div>}
+              <div className="panel-header"><div><h2>Priority tenders</h2><p>Nearest deadlines across active work</p></div><button className="text-button" onClick={() => setSection('Tenders')}>View all →</button></div>
+              {tenders.isLoading ? <div className="loading-list">Loading current work…</div> : tenders.error ? <div className="empty-state">We couldn’t load tenders. Try again shortly.</div> : records.length === 0 ? <div className="empty-state"><FileCheck2 size={28}/><strong>No tenders registered yet</strong><span>Create the first tender to begin the controlled workflow.</span></div> : <div className="tender-list">{records.map((tender) => <div className="tender-row" key={tender.id}><div className="tender-main"><span className="record-icon"><FileCheck2 size={17}/></span><div><strong>{tender.title}</strong><small>{tender.number} · {tender.customer_name}</small></div></div><span className={`status ${tender.status}`}>{statusLabel(tender.status)}</span><div className="deadline"><small>Deadline</small><strong>{new Intl.DateTimeFormat(undefined, { day: '2-digit', month: 'short' }).format(new Date(tender.submission_deadline))}</strong></div><button className="row-action" onClick={() => setSection('Tenders')} aria-label={`Open ${tender.number}`}>→</button></div>)}</div>}
             </article>
             <aside className="panel activity-panel"><div className="panel-header"><div><h2>My work queue</h2><p>Items assigned to you</p></div></div><div className="queue-item"><span className="queue-number">0</span><div><strong>Approvals</strong><small>No decisions pending</small></div></div><div className="queue-item"><span className="queue-number">{dueSoon}</span><div><strong>Deadlines</strong><small>Due within seven days</small></div></div><div className="queue-item"><span className="queue-number">0</span><div><strong>Exceptions</strong><small>Nothing blocked</small></div></div><div className="all-clear"><ShieldCheck size={20}/><div><strong>Workflow is clear</strong><span>No critical exceptions detected.</span></div></div></aside>
           </section>

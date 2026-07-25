@@ -19,6 +19,8 @@ export type Tender = {
   owner_name: string
   status: string
   item_count: number
+  customer: string
+  owner: string
 }
 
 export type TenderItem = {
@@ -131,10 +133,28 @@ export type ShipmentLine = { id: string; supplier_order_line: string; descriptio
 export type Shipment = { id: string; number: string; supplier_order: string; supplier_order_number: string; tender_number: string; carrier: string; tracking_number: string; status: string; inspection_result: string; lines: ShipmentLine[] }
 export type InvoiceEvidence = { id: string; customer_order: string; customer_order_number: string; tender_number: string; external_invoice_number: string; amount: string; currency: string; status: string; submitted_at: string }
 
+export type Customer = { id:string; code:string; legal_name:string; trading_name:string; email:string; phone:string; tax_identifier:string; status:string; created_at:string }
+export type ProductCategory = { id:string; code:string; name:string; is_active:boolean }
+export type Product = { id:string; sku:string; name:string; description:string; category:string; category_name:string; manufacturer:string|null; manufacturer_name:string; specifications:Record<string,string>; unit_of_measure:string; status:string; created_at:string }
+export type Role = { id:number; name:string; permissions:number[]; member_count:number }
+export type AdminUser = { id:string; email:string; display_name:string; department:string; job_title:string; is_active:boolean; is_staff:boolean; must_change_password:boolean; groups:number[]; role_names:string[]; last_login:string|null; date_joined:string }
+
 export type Page<T> = { count: number; next: string | null; previous: string | null; results: T[] }
 
 function cookie(name: string) {
   return document.cookie.split('; ').find((row) => row.startsWith(`${name}=`))?.split('=')[1]
+}
+
+function firstErrorDetail(value: unknown): string | null {
+  if (typeof value === 'string') return value
+  if (Array.isArray(value)) return value.map(firstErrorDetail).find(Boolean) ?? null
+  if (value && typeof value === 'object') {
+    for (const [field, detail] of Object.entries(value)) {
+      const message = firstErrorDetail(detail)
+      if (message) return field === 'non_field_errors' ? message : `${field.replaceAll('_', ' ')}: ${message}`
+    }
+  }
+  return null
 }
 
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -151,7 +171,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   })
   if (!response.ok) {
     const body = await response.json().catch(() => null)
-    throw new Error(body?.details?.non_field_errors?.[0] ?? body?.message ?? 'Request failed')
+    throw new Error(firstErrorDetail(body?.details) ?? body?.message ?? 'Request failed')
   }
   return response.status === 204 ? (undefined as T) : response.json()
 }
